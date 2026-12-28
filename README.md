@@ -18,6 +18,10 @@ Keep Claude Code, Cursor, or Codex in charge of your workspace—and call a boun
 
 ## 10-Second Setup
 
+<p align="center">
+  <img src="./assets/neuroboy-mcp-demo.gif" alt="NEUROBOY 9B MCP Setup & H100 Benchmark Demo" width="100%" />
+</p>
+
 ### Claude Code (1 command, zero install)
 ```bash
 claude mcp add --transport http neuroboy https://neuroboy.ai/mcp
