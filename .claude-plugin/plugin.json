@@ -1,0 +1,15 @@
+{
+  "name": "neuroboy",
+  "version": "0.6.11",
+  "description": "Connect Claude Code to NEUROBOY 9B specialist AI cartridges (FIN-01, DEV-02, MED-03, PWR-04, LAW-05, HIP3-06, XRP-07) via Streamable HTTP MCP.",
+  "author": {
+    "name": "NEUROBOY",
+    "url": "https://neuroboy.ai"
+  },
+  "mcpServers": {
+    "neuroboy": {
+      "type": "http",
+      "url": "https://neuroboy.ai/mcp"
+    }
+  }
+}

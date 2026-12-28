@@ -1,0 +1,112 @@
+# NEUROBOY MCP — Swappable 32 MB Specialist AI Cartridges for Claude Code, Cursor & Codex
+
+<p align="center">
+  <img src="./assets/neuroboy-mcp-hero.jpg" alt="NEUROBOY 9B MCP — Plug 7 Specialist Brains into Claude Code & Cursor" width="100%" />
+</p>
+
+<p align="center">
+  <a href="https://neuroboy.ai/?utm_source=github"><img src="https://img.shields.io/badge/Try%20Live%20(Free%2C%20No%20Signup)-neuroboy.ai-f0b310?style=for-the-badge" alt="Try Live" /></a>
+  <a href="https://neuroboy.ai/mcp-guide?utm_source=github"><img src="https://img.shields.io/badge/MCP%20Endpoint-Streamable%20HTTP-10b981?style=for-the-badge" alt="MCP" /></a>
+  <a href="https://neuroboy.ai/benchmarks?utm_source=github"><img src="https://img.shields.io/badge/H100%20Benchmarks-Base%20vs%20v4-8b5cf6?style=for-the-badge" alt="Benchmarks" /></a>
+</p>
+
+**NEUROBOY 9B** pairs a single Qwen3.5-9B core with **7 hot-swappable 32.4 MB specialist cartridges** (`5 ms` swap, **32K default context**, live edge-cached MCP data tools) over **Streamable HTTP MCP**, **OpenAI `/v1`**, and **Anthropic `/v1/messages`**.
+
+Keep Claude Code, Cursor, or Codex in charge of your workspace—and call a bounded specialist cartridge whenever you need verified multi-step domain math, live SEC filings, Hyperliquid HIP-3 perps, XRPL protocol state, or Rust security auditing.
+
+---
+
+## 10-Second Setup
+
+### Claude Code (1 command, zero install)
+```bash
+claude mcp add --transport http neuroboy https://neuroboy.ai/mcp
+```
+
+### Cursor (`.cursor/mcp.json`)
+```json
+{
+  "mcpServers": {
+    "neuroboy": {
+      "url": "https://neuroboy.ai/mcp"
+    }
+  }
+}
+```
+
+### VS Code / Copilot (`.vscode/mcp.json`)
+```json
+{
+  "servers": {
+    "neuroboy": {
+      "type": "http",
+      "url": "https://neuroboy.ai/mcp"
+    }
+  }
+}
+```
+
+### OpenAI SDK (32K context)
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="https://neuroboy.ai/v1", api_key="YOUR_KEY")
+resp = client.chat.completions.create(
+    model="neuroboy/dev-02",
+    messages=[{"role": "user", "content": "Audit this Rust unsafe FFI wrapper for UB..."}],
+)
+print(resp.choices[0].message.content)
+```
+
+### Anthropic SDK (`/v1/messages`)
+```bash
+ANTHROPIC_BASE_URL=https://neuroboy.ai ANTHROPIC_API_KEY=YOUR_KEY claude --model neuroboy/dev-02
+```
+
+---
+
+## Specialist Cartridges & Live Edge-Cached MCP Tools
+
+| Model ID | Specialist | Live MCP Tools | Tier |
+|---|---|---|---|
+| `neuroboy/fin-01` | **Wall St. Quant** | `live_market_quote`, `sec_edgar_filings`, `crypto_market_data`, `macro_fx_rates`, `calc`, `ask_fin_01` | **Free** |
+| `neuroboy/dev-02` | **Systems Dev** | `package_registry` (crates.io/PyPI/npm), `osv_vulnerabilities`, `github_repo_info`, `calc`, `ask_dev_02` | **Free** |
+| `neuroboy/med-03` | **Clinical Reference** | `fda_drug_label`, `pubmed_literature`, `clinical_trials` (zero-storage privacy), `ask_med_03` | **Free** |
+| `neuroboy/pwr-04` | **Grid Ops** | `grid_weather_solar` (80m wind/solar), `uk_carbon_intensity`, `calc`, `ask_pwr_04` | **Pro ($19/mo)** |
+| `neuroboy/law-05` | **M&A Analysis** | `sec_edgar_filings` (8-K/S-4/DEFM14A), `web_search`, `calc`, `ask_law_05` | **Pro ($19/mo)** |
+| `neuroboy/hip3-06` | **Hyperliquid HIP-3 Quant** | `hyperliquid_perp_ctx`, `hyperliquid_l2_book`, `hyperliquid_funding_history`, `calc`, `ask_hip3_06` | **Pro ($19/mo)** |
+| `neuroboy/xrp-07` | **XRPL Protocol & DeFi** | Live Challenger MCP (`xrpl_network_status`, `xrpl_amm_info`, `xrpl_orderbook`, `xrpl_validator_perf`), `ask_xrp_07` | **Pro ($19/mo)** |
+
+> **Free Tier (01–03):** Try immediately in browser, MCP, or offline Mac Metal — no signup required.  
+> **Founding Pro ($19/mo):** Unlocks all 7+ cartridges (`PWR-04`, `LAW-05`, `HIP3-06`, `XRP-07` + future drops) and 100M monthly cloud tokens across Web, macOS, Windows, Cursor, and Claude Code → [neuroboy.ai/store](https://neuroboy.ai/store?utm_source=github).
+
+---
+
+## Measured H100 Benchmarks (Base Qwen3.5-9B vs NEUROBOY v4)
+
+Evaluated head-to-head on Modal H100 (greedy decoding, 30 held-out multi-step Decimal TIR tasks + 20 tool-schema compliance tasks + general perplexity retention):
+
+| Cartridge | Base 9B Multi-Step | NEUROBOY v4 | Lift | Tool Schema (Base → v4) | Gen PPL (Base → v4) |
+|---|---|---|---|---|---|
+| `FIN-01` Wall St. Quant | 10.0% | **100.0%** | **+90.0 pts** | 0.0% → 75.0% | 3.871 → 2.314 |
+| `DEV-02` Systems Dev | 13.3% | **100.0%** | **+86.7 pts** | 0.0% → 100.0% | 3.871 → 2.275 |
+| `MED-03` Clinical Reference | 3.3% | **100.0%** | **+96.7 pts** | 10.0% → 100.0% | 3.871 → 2.311 |
+| `PWR-04` Grid Ops | 3.3% | **100.0%** | **+96.7 pts** | 0.0% → 100.0% | 3.871 → 2.296 |
+| `LAW-05` M&A Analysis | 3.3% | **73.3%** | **+70.0 pts** | 0.0% → 75.0% | 3.871 → 2.265 |
+| `HIP3-06` Hyperliquid Quant | 3.3% | **90.0%** | **+86.7 pts** | 0.0% → 70.0% | 3.871 → 2.346 |
+| `XRP-07` XRPL Protocol | 6.7% | **93.3%** | **+86.7 pts** | 0.0% → 65.0% | 3.871 → 2.338 |
+
+Full methodology & caveats: [neuroboy.ai/benchmarks](https://neuroboy.ai/benchmarks?utm_source=github).
+
+---
+
+## Included in This Repository
+
+- `.claude-plugin/plugin.json` + `commands/` — Ready-to-use Claude Code slash commands (`/fin`, `/dev`, `/hip3`, `/xrp`)
+- `.cursor/mcp.json` & `.vscode/mcp.json` — Drop-in IDE MCP configs
+- `server.json` — Official MCP Registry descriptor (`https://neuroboy.ai/mcp`)
+- Desktop apps (signed & Apple-notarized macOS Apple Silicon `.dmg` + Windows x64 `.exe`): [neuroboy.ai](https://neuroboy.ai/?utm_source=github)
+
+## License
+
+MIT — see [LICENSE](./LICENSE).

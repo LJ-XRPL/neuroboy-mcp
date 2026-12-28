@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "neuroboy": {
+      "type": "http",
+      "url": "https://neuroboy.ai/mcp"
+    }
+  }
+}

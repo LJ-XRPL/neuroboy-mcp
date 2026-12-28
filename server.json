@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.neuroboy/neuroboy-mcp",
+  "title": "NEUROBOY 9B Specialist AI Cartridges",
+  "description": "Streamable HTTP MCP server providing 7 hot-swappable 32 MB Qwen3.5-9B specialist cartridges (Wall St. Quant, Systems Dev, Clinical Reference, Grid Ops, M&A Analysis, Hyperliquid HIP-3, XRPL Protocol) and 20+ live edge-cached data tools.",
+  "version": "0.6.11",
+  "repository": {
+    "url": "https://github.com/LJ-XRPL/neuroboy-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://neuroboy.ai/mcp-guide?utm_source=mcp",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://neuroboy.ai/mcp"
+    }
+  ]
+}
