@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.neuroboy/neuroboy-mcp",
   "title": "NEUROBOY 9B Specialist AI Cartridges",
-  "description": "7 specialist Qwen3.5-9B AI cartridges and 22 live tools (SEC EDGAR, Hyperliquid, XRPL, markets).",
+  "description": "15 live data tools and 7 specialist AI cartridges: SEC EDGAR, OpenFDA, OSV.dev, markets, grid",
   "version": "0.6.13",
   "repository": {
     "url": "https://github.com/LJ-XRPL/neuroboy-mcp",
@@ -30,7 +30,15 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://neuroboy.ai/mcp"
+      "url": "https://neuroboy.ai/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional: Bearer <API key> for Pro cartridges",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
     }
   ]
 }

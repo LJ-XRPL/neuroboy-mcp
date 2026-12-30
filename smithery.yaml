@@ -1,0 +1,16 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      neuroboyApiKey:
+        type: string
+        title: "NEUROBOY API Key (Optional)"
+        description: "Optional Bearer API key for Pro cartridges (PWR-04, LAW-05, HIP3-06, XRP-07). Leave blank to use all 15 live data tools and Free cartridges (FIN-01, DEV-02, MED-03) with zero signup."
+  commandFunction: |-
+    (config) => ({
+      command: "node",
+      args: ["/app/bin/neuroboy-mcp.mjs"],
+      env: config.neuroboyApiKey ? { NEUROBOY_API_KEY: config.neuroboyApiKey } : {}
+    })
+  exampleConfig: {}

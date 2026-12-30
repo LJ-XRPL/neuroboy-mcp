@@ -1,7 +1,7 @@
 {
   "name": "neuroboy-mcp",
   "version": "0.6.13",
-  "description": "MCP server for NEUROBOY 9B: 7 specialist AI cartridges and 22 live tools (SEC EDGAR, Yahoo Finance, Hyperliquid, XRPL, OpenFDA, PubMed)",
+  "description": "MCP server for NEUROBOY 9B: 22 tools (15 live data tools + 7 specialist AI cartridges for SEC EDGAR, OpenFDA, OSV.dev, markets, grid)",
   "mcpName": "ai.neuroboy/neuroboy-mcp",
   "type": "module",
   "bin": {
