@@ -1,4 +1,4 @@
-# NEUROBOY MCP — Swappable 32 MB Specialist AI Cartridges for Claude Code, Cursor & Codex
+# NEUROBOY MCP — Swappable 29.6 MB Specialist AI Cartridges for Claude Code, Cursor & Codex
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/LJ-XRPL/neuroboy-mcp/main/assets/neuroboy-mcp-hero.jpg" alt="NEUROBOY 9B MCP — Plug 7 Specialist Brains into Claude Code & Cursor" width="100%" />
@@ -17,7 +17,7 @@
   <a href="https://neuroboy.ai/benchmarks?utm_source=github"><img src="https://img.shields.io/badge/H100%20Benchmarks-Base%20vs%20v4-8b5cf6?style=for-the-badge" alt="Benchmarks" /></a>
 </p>
 
-**NEUROBOY 9B** pairs a single Qwen3.5-9B core with **7 hot-swappable 32.4 MB specialist cartridges** (`5 ms` swap, **32K default context**, live edge-cached MCP data tools) over **Streamable HTTP MCP**, **OpenAI `/v1`**, and **Anthropic `/v1/messages`**.
+**NEUROBOY 9B** pairs a single Qwen3.5-9B core with **7 hot-swappable 29.6 MB specialist cartridges** (`5 ms` swap, **32K default context**, live edge-cached MCP data tools) over **Streamable HTTP MCP**, **OpenAI `/v1`**, and **Anthropic `/v1/messages`**.
 
 Keep Claude Code, Cursor, or Codex in charge of your workspace—and call a bounded specialist cartridge whenever you need verified multi-step domain math, live SEC filings, Hyperliquid HIP-3 perps, XRPL protocol state, or Rust security auditing.
 
@@ -106,19 +106,19 @@ ANTHROPIC_BASE_URL=https://neuroboy.ai ANTHROPIC_API_KEY=YOUR_KEY claude --model
 
 ---
 
-## Measured H100 Benchmarks (Base Qwen3.5-9B vs NEUROBOY v4)
+## Measured H100 Benchmarks (Base Qwen3.5-9B vs NEUROBOY v4.6)
 
-Evaluated head-to-head on Modal H100 (greedy decoding, 30 held-out multi-step Decimal TIR tasks + 20 tool-schema compliance tasks + general perplexity retention):
+Evaluated head-to-head on Modal H100 (greedy decoding, 40 unseen multi-step Python TIR tasks + 50 frozen MCP tool-gate prompts + blinded 3-turn stability gates):
 
-| Cartridge | Base 9B Multi-Step | NEUROBOY v4 | Lift | Tool Schema (Base → v4) | Gen PPL (Base → v4) |
+| Cartridge | Base 9B Multi-Step | NEUROBOY v4.6 | Lift | MCP Gate (Base → v4.6) | 3-Turn Stability |
 |---|---|---|---|---|---|
-| `FIN-01` Wall St. Quant | 10.0% | **100.0%** | **+90.0 pts** | 0.0% → 75.0% | 3.871 → 2.314 |
-| `DEV-02` Systems Dev | 13.3% | **100.0%** | **+86.7 pts** | 0.0% → 100.0% | 3.871 → 2.275 |
-| `MED-03` Clinical Reference | 3.3% | **100.0%** | **+96.7 pts** | 10.0% → 100.0% | 3.871 → 2.311 |
-| `PWR-04` Grid Ops | 3.3% | **100.0%** | **+96.7 pts** | 0.0% → 100.0% | 3.871 → 2.296 |
-| `LAW-05` M&A Analysis | 3.3% | **73.3%** | **+70.0 pts** | 0.0% → 75.0% | 3.871 → 2.265 |
-| `HIP3-06` Hyperliquid Quant | 3.3% | **90.0%** | **+86.7 pts** | 0.0% → 70.0% | 3.871 → 2.346 |
-| `XRP-07` XRPL Protocol | 6.7% | **93.3%** | **+86.7 pts** | 0.0% → 65.0% | 3.871 → 2.338 |
+| `FIN-01` Wall St. Quant | 10.0% | **100.0%** | **+90.0 pts** | 0% → 98% | **100%** |
+| `DEV-02` Systems Dev | 13.3% | **82.5%** | **+69.2 pts** | 0% → 94% | **100%** |
+| `MED-03` Clinical Reference | 3.3% | **100.0%** | **+96.7 pts** | 10% → 100% | **100%** |
+| `PWR-04` Grid Ops | 3.3% | **95.0%** | **+91.7 pts** | 0% → 86% | **100%** |
+| `LAW-05` M&A Analysis | 3.3% | **100.0%** | **+96.7 pts** | 0% → 100% | **100%** |
+| `HIP3-06` Hyperliquid Quant | 3.3% | **100.0%** | **+96.7 pts** | 0% → 86% | **100%** |
+| `XRP-07` XRPL Protocol | 6.7% | **90.0%** | **+83.3 pts** | 0% → 74% | **100%** |
 
 Full methodology & caveats: [neuroboy.ai/benchmarks](https://neuroboy.ai/benchmarks?utm_source=github).
 
