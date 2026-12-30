@@ -5,6 +5,13 @@
 </p>
 
 <p align="center">
+  <a href="https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=NEUROBOY%209B&connectorUrl=https%3A%2F%2Fneuroboy.ai%2Fmcp"><img src="https://img.shields.io/badge/Add%20to-Claude-D97757?style=for-the-badge&logo=claude&logoColor=white" alt="Add to Claude" /></a>
+  <a href="https://cursor.com/en/install-mcp?name=neuroboy&config=eyJ1cmwiOiJodHRwczovL25ldXJvYm95LmFpL21jcCJ9"><img src="https://img.shields.io/badge/Add%20to-Cursor-000000?style=for-the-badge" alt="Add to Cursor" /></a>
+  <a href="https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522neuroboy%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fneuroboy.ai%252Fmcp%2522%257D"><img src="https://img.shields.io/badge/Add%20to-VS%20Code-007ACC?style=for-the-badge" alt="Add to VS Code" /></a>
+  <a href="https://www.npmjs.com/package/neuroboy-mcp"><img src="https://img.shields.io/npm/v/neuroboy-mcp?style=for-the-badge&color=10b981" alt="npm" /></a>
+</p>
+
+<p align="center">
   <a href="https://neuroboy.ai/?utm_source=github"><img src="https://img.shields.io/badge/Try%20Live%20(Free%2C%20No%20Signup)-neuroboy.ai-f0b310?style=for-the-badge" alt="Try Live" /></a>
   <a href="https://neuroboy.ai/mcp-guide?utm_source=github"><img src="https://img.shields.io/badge/MCP%20Endpoint-Streamable%20HTTP-10b981?style=for-the-badge" alt="MCP" /></a>
   <a href="https://neuroboy.ai/benchmarks?utm_source=github"><img src="https://img.shields.io/badge/H100%20Benchmarks-Base%20vs%20v4-8b5cf6?style=for-the-badge" alt="Benchmarks" /></a>
