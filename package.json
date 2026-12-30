@@ -1,0 +1,53 @@
+{
+  "name": "neuroboy-mcp",
+  "version": "0.6.13",
+  "description": "MCP server for NEUROBOY 9B: 7 specialist AI cartridges and 22 live tools (SEC EDGAR, Yahoo Finance, Hyperliquid, XRPL, OpenFDA, PubMed)",
+  "mcpName": "ai.neuroboy/neuroboy-mcp",
+  "type": "module",
+  "bin": {
+    "neuroboy-mcp": "./bin/neuroboy-mcp.mjs"
+  },
+  "files": [
+    "bin/neuroboy-mcp.mjs",
+    "README.md",
+    "LICENSE",
+    "server.json"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "neuroboy",
+    "sec-edgar",
+    "xbrl",
+    "yahoo-finance",
+    "hyperliquid",
+    "xrpl",
+    "quant",
+    "finance",
+    "openfda",
+    "pubmed",
+    "clinical-trials",
+    "claude",
+    "cursor",
+    "codex"
+  ],
+  "author": "NEUROBOY (https://neuroboy.ai)",
+  "license": "MIT",
+  "homepage": "https://neuroboy.ai/mcp-guide",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LJ-XRPL/neuroboy-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/LJ-XRPL/neuroboy-mcp/issues"
+  },
+  "scripts": {
+    "check": "node --check bin/neuroboy-mcp.mjs",
+    "test": "node --test test/bridge.test.mjs",
+    "prepublishOnly": "npm run check && npm test"
+  }
+}

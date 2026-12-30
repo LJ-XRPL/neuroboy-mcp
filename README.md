@@ -1,7 +1,7 @@
 # NEUROBOY MCP — Swappable 32 MB Specialist AI Cartridges for Claude Code, Cursor & Codex
 
 <p align="center">
-  <img src="./assets/neuroboy-mcp-hero.jpg" alt="NEUROBOY 9B MCP — Plug 7 Specialist Brains into Claude Code & Cursor" width="100%" />
+  <img src="https://raw.githubusercontent.com/LJ-XRPL/neuroboy-mcp/main/assets/neuroboy-mcp-hero.jpg" alt="NEUROBOY 9B MCP — Plug 7 Specialist Brains into Claude Code & Cursor" width="100%" />
 </p>
 
 <p align="center">
@@ -19,13 +19,26 @@ Keep Claude Code, Cursor, or Codex in charge of your workspace—and call a boun
 ## 10-Second Setup
 
 <p align="center">
-  <img src="./assets/neuroboy-mcp-demo.gif" alt="NEUROBOY 9B MCP Setup & H100 Benchmark Demo" width="100%" />
+  <img src="https://raw.githubusercontent.com/LJ-XRPL/neuroboy-mcp/main/assets/neuroboy-mcp-demo.gif" alt="NEUROBOY 9B MCP Setup & H100 Benchmark Demo" width="100%" />
 </p>
 
 ### Claude Code (1 command, zero install)
 ```bash
 claude mcp add --transport http neuroboy https://neuroboy.ai/mcp
 ```
+
+### Claude Desktop / Stdio Clients (`npx`, zero dependencies)
+```json
+{
+  "mcpServers": {
+    "neuroboy": {
+      "command": "npx",
+      "args": ["-y", "neuroboy-mcp@0.6.13"]
+    }
+  }
+}
+```
+*(Optional: set `NEUROBOY_API_KEY` in `env` for Pro cartridges; the free tier works with no key. Forwards JSON-RPC 2.0 over HTTPS to `https://neuroboy.ai/mcp`.)*
 
 ### Cursor (`.cursor/mcp.json`)
 ```json
