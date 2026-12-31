@@ -1,6 +1,10 @@
 # NEUROBOY MCP — Swappable 29.6 MB Specialist AI Cartridges for Claude Code, Cursor & Codex
 
 <p align="center">
+  <b>English</b> · <a href="README_JA.md">日本語</a> · <a href="README_ZH.md">简体中文</a>
+</p>
+
+<p align="center">
   <img src="https://raw.githubusercontent.com/LJ-XRPL/neuroboy-mcp/main/assets/neuroboy-mcp-hero.jpg" alt="NEUROBOY 9B MCP — Plug 7 Specialist Brains into Claude Code & Cursor" width="100%" />
 </p>
 
