@@ -1,0 +1,41 @@
+{
+  "title": "NEUROBOY MCP: 32 Verified Vertical & Parametric 3D CAD Tools + Hot-Swappable 9B Specialist Cartridges",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "NEUROBOY",
+      "affiliation": "neuroboy.ai"
+    }
+  ],
+  "description": "Streamable HTTP MCP server (https://neuroboy.ai/mcp) and zero-dependency Node.js stdio bridge providing zero-install parametric 3D CAD (build123d, CadQuery, OpenSCAD) with <20ms Rust/WASM DFM printability checks, SEC EDGAR XBRL DCF, Hyperliquid HIP-3, XRPL XLS-30 AMM/CLOB, Rust OSV CVE auditing, and 8 hot-swappable Qwen3.5-9B specialist cartridges.",
+  "keywords": [
+    "model-context-protocol",
+    "mcp",
+    "parametric-cad",
+    "build123d",
+    "3d-printing",
+    "dfm",
+    "lora",
+    "qwen",
+    "quant-finance",
+    "rust-security"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://neuroboy.ai/cad-mcp",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-technicalnote"
+    },
+    {
+      "identifier": "https://neuroboy.ai/mcp-guide",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-technicalnote"
+    },
+    {
+      "identifier": "https://neuroboy.ai/benchmarks",
+      "relation": "isSupplementedBy",
+      "resource_type": "dataset"
+    }
+  ]
+}

@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.neuroboy/neuroboy-mcp",
-  "title": "NEUROBOY 9B Verified Vertical MCP",
-  "description": "32 MCP tools: SEC DCF, Hyperliquid L2/liq sim, XRPL AMM/CLOB, Rust Cargo.lock OSV + 7 9B cartridges.",
+  "title": "NEUROBOY 9B Verified Vertical & 3D CAD MCP",
+  "description": "32 MCP tools: 3D CAD + <20ms Rust/WASM DFM, SEC DCF, Hyperliquid, XRPL, Rust OSV + 8 9B cartridges.",
   "version": "0.6.16",
   "repository": {
     "url": "https://github.com/neuroboy-ai/neuroboy-mcp",
     "source": "github"
   },
-  "websiteUrl": "https://neuroboy.ai/mcp-guide",
+  "websiteUrl": "https://neuroboy.ai/cad-mcp",
   "packages": [
     {
       "registryType": "npm",
@@ -20,13 +20,13 @@
       "environmentVariables": [
         {
           "name": "NEUROBOY_API_KEY",
-          "description": "Optional Bearer API key (free tier works without a key)",
+          "description": "Optional Bearer API key (free tier and 3D CAD MCP tools work without a key)",
           "isRequired": false,
           "isSecret": true
         },
         {
           "name": "NEUROBOY_SAVE_ARTIFACTS_DIR",
-          "description": "Optional local directory to auto-save exported CAD artifacts (.step, .3mf, .stl)",
+          "description": "Optional local directory (or --save-artifacts <dir>) to auto-save exported .step, .3mf, and .stl CAD artifacts",
           "isRequired": false,
           "isSecret": false
         }

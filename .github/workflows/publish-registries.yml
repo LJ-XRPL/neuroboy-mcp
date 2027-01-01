@@ -1,0 +1,116 @@
+name: CI & Automated Registry Syndication
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_registries:
+        description: "Publish current version from main to npm & Official MCP Registry"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Syntax, Unit Tests & Schema Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Run bridge syntax & unit tests
+        run: npm run check && npm test
+      - name: Validate glama.json, server.json & release tag/ancestry
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const srv = JSON.parse(fs.readFileSync("server.json", "utf8"));
+            const glama = JSON.parse(fs.readFileSync("glama.json", "utf8"));
+            if (srv.version !== pkg.version) throw new Error(`server.json version ${srv.version} != package.json ${pkg.version}`);
+            if (!glama.name || !Array.isArray(glama.maintainers)) throw new Error("Invalid glama.json");
+            if (process.env.REF_TYPE === "tag" && process.env.REF_NAME !== `v${pkg.version}`) {
+              throw new Error(`Tag ${process.env.REF_NAME} does not match package.json v${pkg.version}`);
+            }
+          '
+          if [ "$REF_TYPE" = "tag" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            git fetch origin main
+            git merge-base --is-ancestor HEAD origin/main
+          fi
+
+  publish-npm:
+    name: Publish to npm (OIDC Trusted Publishing / Token)
+    needs: [verify]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_registries)
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - name: Install npm >= 11.5.1 for OIDC Trusted Publishing support
+        if: vars.NPM_OIDC_ENABLED == '1'
+        run: npm install -g npm@11.6.2
+      - name: Publish with provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_OIDC_ENABLED: ${{ vars.NPM_OIDC_ENABLED }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ] && [ "$NPM_OIDC_ENABLED" != "1" ]; then
+            echo "::notice::Neither NPM_TOKEN nor NPM_OIDC_ENABLED=1 is configured; skipping npm publish."
+            exit 0
+          fi
+          PKG_VER="$(node -p 'require("./package.json").version')"
+          LIVE_VER="$(npm view neuroboy-mcp version 2>/dev/null || echo '')"
+          if [ "$PKG_VER" = "$LIVE_VER" ]; then
+            echo "neuroboy-mcp@$PKG_VER already published on npm; skipping."
+            exit 0
+          fi
+          npm publish --access public --provenance --ignore-scripts
+
+  publish-mcp-registry:
+    name: Sync Official MCP Registry (registry.modelcontextprotocol.io)
+    needs: [verify, publish-npm]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_registries)
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install pinned mcp-publisher v1.8.67 with SHA-256 verification
+        run: |
+          curl -fsSL -o mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.67/mcp-publisher_linux_amd64.tar.gz"
+          echo "0ea14738603d1994eab5652888c788f6306a1907ea41b350ae49eaf0d07dfc16  mcp-publisher.tar.gz" | sha256sum -c -
+          tar -xzf mcp-publisher.tar.gz mcp-publisher
+          chmod +x ./mcp-publisher
+      - name: Validate & publish server.json
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_ED25519_HEX }}
+        run: |
+          ./mcp-publisher validate server.json
+          if [ -z "$MCP_PRIVATE_KEY" ]; then
+            echo "::notice::MCP_REGISTRY_ED25519_HEX secret not set in repo; validated server.json only."
+            exit 0
+          fi
+          ./mcp-publisher login http --domain neuroboy.ai
+          ./mcp-publisher publish server.json

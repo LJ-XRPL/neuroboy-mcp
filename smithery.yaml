@@ -1,3 +1,7 @@
+# Smithery configuration for NEUROBOY 9B MCP Server (v0.6.16)
+# Synced with https://github.com/neuroboy-ai/neuroboy-mcp/blob/main/smithery.yaml
+# Includes zero-install 3D CAD MCP (cad_render_and_validate, <20ms Rust/WASM cad_printability_check,
+# hardware_spec_lookup, cad-part prompt, --save-artifacts) + 32 live MCP tools & 8 specialist cartridges.
 startCommand:
   type: stdio
   configSchema:
@@ -6,11 +10,11 @@ startCommand:
       neuroboyApiKey:
         type: string
         title: "NEUROBOY API Key (Optional)"
-        description: "Optional Bearer API key for Pro cartridges (PWR-04, LAW-05, HIP3-06, XRP-07). Leave blank to use zero-install 3D CAD tools (build123d/CadQuery/OpenSCAD), live data tools, and Free cartridges (FIN-01, DEV-02, MED-03) with zero signup."
+        description: "Optional Bearer API key for Pro cartridges (PWR-04, LAW-05, HIP3-06, XRP-07, CAD-14). Leave blank to use zero-install 3D CAD tools (cad_render_and_validate, <20ms Rust/WASM cad_printability_check, hardware_spec_lookup, cad-part), live data tools, and Free cartridges (FIN-01, DEV-02, MED-03) with zero signup."
       saveArtifactsDir:
         type: string
         title: "Save CAD Artifacts Directory (Optional)"
-        description: "Optional local directory to automatically download and save exported .step, .3mf, and .stl CAD files."
+        description: "Optional local directory (equivalent to --save-artifacts <dir>) to automatically download and save exported .step, .3mf, and .stl CAD files."
   commandFunction: |-
     (config) => ({
       command: "node",

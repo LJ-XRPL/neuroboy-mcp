@@ -2,5 +2,40 @@
   "$schema": "https://glama.ai/mcp/schemas/server.json",
   "maintainers": [
     "LJ-XRPL"
+  ],
+  "name": "neuroboy-mcp",
+  "description": "32 live MCP tools including zero-install 3D CAD (cad_render_and_validate, <20ms Rust/WASM cad_printability_check, hardware_spec_lookup, cad-part prompt, --save-artifacts for STEP/3MF/STL), SEC EDGAR/XBRL, Hyperliquid, XRPL, OpenFDA, PubMed, OSV.dev CVEs, and 8 specialist Qwen3.5-9B cartridges over Streamable HTTP and stdio.",
+  "type": "mcp_server",
+  "status": "active",
+  "transport": [
+    "http",
+    "stdio"
+  ],
+  "keywords": [
+    "mcp",
+    "neuroboy",
+    "cad",
+    "3d-printing",
+    "build123d",
+    "cadquery",
+    "openscad",
+    "step",
+    "3mf",
+    "stl",
+    "dfm",
+    "wasm",
+    "sec-edgar",
+    "xbrl",
+    "yahoo-finance",
+    "hyperliquid",
+    "xrpl",
+    "quant",
+    "finance",
+    "openfda",
+    "pubmed",
+    "clinical-trials",
+    "osv",
+    "cve",
+    "energy-grid"
   ]
 }
