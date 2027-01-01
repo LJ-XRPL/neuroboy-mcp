@@ -3,7 +3,7 @@
   "name": "ai.neuroboy/neuroboy-mcp",
   "title": "NEUROBOY 9B Verified Vertical & 3D CAD MCP",
   "description": "32 MCP tools: 3D CAD + <20ms Rust/WASM DFM, SEC DCF, Hyperliquid, XRPL, Rust OSV + 8 9B cartridges.",
-  "version": "0.6.16",
+  "version": "0.6.17",
   "repository": {
     "url": "https://github.com/neuroboy-ai/neuroboy-mcp",
     "source": "github"
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "neuroboy-mcp",
-      "version": "0.6.16",
+      "version": "0.6.17",
       "transport": {
         "type": "stdio"
       },
@@ -36,15 +36,11 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://neuroboy.ai/mcp",
-      "headers": [
-        {
-          "name": "Authorization",
-          "description": "Optional: Bearer <API key> for Pro cartridges",
-          "isRequired": false,
-          "isSecret": true
-        }
-      ]
+      "url": "https://neuroboy.ai/mcp"
+    },
+    {
+      "type": "streamable-http",
+      "url": "https://neuroboy.ai/mcp/pro"
     }
   ]
 }

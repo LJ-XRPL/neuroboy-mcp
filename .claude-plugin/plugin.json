@@ -1,6 +1,6 @@
 {
   "name": "neuroboy",
-  "version": "0.6.16",
+  "version": "0.6.17",
   "description": "Connect Claude Code to NEUROBOY 9B zero-install 3D CAD tools (build123d/CadQuery/OpenSCAD with 4-angle renders & STEP/3MF export), live data tools, and 7 specialist AI cartridges via Streamable HTTP MCP.",
   "author": {
     "name": "NEUROBOY",

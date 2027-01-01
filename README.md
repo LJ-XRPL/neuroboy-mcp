@@ -40,7 +40,7 @@ Keep Claude Code, Cursor, or Codex in charge of your workspace—and call zero-i
 | **Claude Code** | `claude mcp add --transport http neuroboy https://neuroboy.ai/mcp` |
 | **Cursor / Windsurf / Cline** | Add `{"mcpServers":{"neuroboy":{"url":"https://neuroboy.ai/mcp"}}}` to `mcp.json` |
 | **VS Code / Copilot** | Add `{"servers":{"neuroboy":{"type":"http","url":"https://neuroboy.ai/mcp"}}}` to `.vscode/mcp.json` |
-| **Claude Desktop / Stdio Clients** | `npx -y neuroboy-mcp@0.6.16` |
+| **Claude Desktop / Stdio Clients** | `npx -y neuroboy-mcp@0.6.17` |
 
 ### Claude Code (1 command, zero install)
 ```bash
@@ -53,7 +53,7 @@ claude mcp add --transport http neuroboy https://neuroboy.ai/mcp
   "mcpServers": {
     "neuroboy": {
       "command": "npx",
-      "args": ["-y", "neuroboy-mcp@0.6.16", "--save-artifacts", "/path/to/cad-exports"]
+      "args": ["-y", "neuroboy-mcp@0.6.17", "--save-artifacts", "/path/to/cad-exports"]
     }
   }
 }

@@ -24,7 +24,7 @@ claude mcp add --transport http neuroboy https://neuroboy.ai/mcp
   "mcpServers": {
     "neuroboy": {
       "command": "npx",
-      "args": ["-y", "neuroboy-mcp@0.6.16", "--save-artifacts", "/path/to/cad-exports"]
+      "args": ["-y", "neuroboy-mcp@0.6.17", "--save-artifacts", "/path/to/cad-exports"]
     }
   }
 }

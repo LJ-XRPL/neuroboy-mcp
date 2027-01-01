@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-const VERSION = "0.6.16";
+const VERSION = "0.6.17";
 const DEFAULT_URL = "https://neuroboy.ai/mcp";
 const DEFAULT_ORIGIN = new URL(DEFAULT_URL).origin;
 const DEFAULT_TIMEOUT_MS = 90_000;

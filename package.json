@@ -1,6 +1,6 @@
 {
   "name": "neuroboy-mcp",
-  "version": "0.6.16",
+  "version": "0.6.17",
   "description": "Verified vertical MCP server for any AI harness (Codex, Claude Code, Cursor, VS Code, Windsurf, Gemini CLI): 32 live MCP tools (SEC EDGAR DCF, Hyperliquid L2/liq, XRPL AMM/CLOB, Rust Cargo.lock OSV, OpenFDA/PubMed, 3D CAD) & 7 specialist 9B cartridges",
   "mcpName": "ai.neuroboy/neuroboy-mcp",
   "type": "module",

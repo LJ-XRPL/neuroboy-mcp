@@ -1,4 +1,4 @@
-# Smithery configuration for NEUROBOY 9B MCP Server (v0.6.16)
+# Smithery configuration for NEUROBOY 9B MCP Server (v0.6.17)
 # Synced with https://github.com/neuroboy-ai/neuroboy-mcp/blob/main/smithery.yaml
 # Includes zero-install 3D CAD MCP (cad_render_and_validate, <20ms Rust/WASM cad_printability_check,
 # hardware_spec_lookup, cad-part prompt, --save-artifacts) + 32 live MCP tools & 8 specialist cartridges.
