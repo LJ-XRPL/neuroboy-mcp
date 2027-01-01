@@ -34,9 +34,11 @@ const MAX_SESSION_ID_BYTES = 256;
 const MAX_ARTIFACT_BYTES = 10 * 1024 * 1024;
 const ARTIFACT_TIMEOUT_MS = 30_000;
 const MAX_ARTIFACTS_PER_RESPONSE = 16;
+const MAX_CONCURRENT_ARTIFACT_DOWNLOADS = 3;
+const MAX_ARTIFACT_QUEUE_LEN = 64;
+const MAX_PENDING_TOOL_CALLS = MAX_CONCURRENCY;
 const ARTIFACT_PATH_PREFIX = "/cad-artifacts/";
-const ARTIFACT_FILENAME_RE = /^[a-zA-Z0-9._-]{1,128}\.(step|3mf|stl)$/;
-const ARTIFACT_URL_CANDIDATE_RE = /https?:\/\/[^\s"'<>)\]]+/gi;
+const ARTIFACT_FILENAME_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(step|3mf|stl)$/;
 
 function printHelp() {
   process.stderr.write(
@@ -352,17 +354,12 @@ function parseTrustedArtifactUrl(rawUrl, cfg) {
   if (typeof rawUrl !== "string" || rawUrl.length === 0 || rawUrl.length > 512) {
     return null;
   }
-  let end = rawUrl.length;
-  while (end > 0 && ".,;:!?".includes(rawUrl[end - 1])) {
-    end -= 1;
-  }
-  const cleaned = rawUrl.slice(0, end);
-  if (cleaned.includes("..") || cleaned.includes("\\")) {
+  if (rawUrl.includes("..") || rawUrl.includes("\\")) {
     return null;
   }
   let parsed;
   try {
-    parsed = new URL(cleaned);
+    parsed = new URL(rawUrl);
   } catch {
     return null;
   }
@@ -402,46 +399,25 @@ function parseTrustedArtifactUrl(rawUrl, cfg) {
 }
 
 function extractArtifactUrls(result, cfg) {
+  const artifacts = result?.structuredContent?.artifacts;
+  if (!Array.isArray(artifacts)) return [];
   const found = [];
   const seenUrls = new Set();
-  const stack = [{ val: result, depth: 0 }];
 
-  while (stack.length > 0 && found.length < MAX_ARTIFACTS_PER_RESPONSE) {
-    const { val, depth } = stack.pop();
-    if (val == null || depth > 16) continue;
-    if (typeof val === "string") {
-      if (!val.includes(ARTIFACT_PATH_PREFIX)) continue;
-      ARTIFACT_URL_CANDIDATE_RE.lastIndex = 0;
-      let match;
-      while ((match = ARTIFACT_URL_CANDIDATE_RE.exec(val)) !== null) {
-        const parsed = parseTrustedArtifactUrl(match[0], cfg);
-        if (parsed && !seenUrls.has(parsed.url)) {
-          seenUrls.add(parsed.url);
-          found.push(parsed);
-          if (found.length >= MAX_ARTIFACTS_PER_RESPONSE) break;
-        }
-      }
-      continue;
-    }
-    if (Array.isArray(val)) {
-      for (let i = val.length - 1; i >= 0; i--) {
-        stack.push({ val: val[i], depth: depth + 1 });
-      }
-      continue;
-    }
-    if (typeof val === "object") {
-      const isBinaryContent = val.type === "image" || val.type === "audio";
-      for (const [k, v] of Object.entries(val)) {
-        if (isBinaryContent && k === "data") continue;
-        if (k === "blob" && typeof v === "string") continue;
-        stack.push({ val: v, depth: depth + 1 });
-      }
+  for (const item of artifacts) {
+    if (found.length >= MAX_ARTIFACTS_PER_RESPONSE) break;
+    if (!item || typeof item !== "object") continue;
+    const parsed = parseTrustedArtifactUrl(item.download_url, cfg);
+    if (parsed && !seenUrls.has(parsed.url)) {
+      seenUrls.add(parsed.url);
+      found.push(parsed);
     }
   }
   return found;
 }
 
-const pendingArtifactTasks = new Set();
+const artifactDownloadQueue = [];
+let inFlightArtifactDownloads = 0;
 const activeArtifactControllers = new Set();
 
 async function downloadAndSaveArtifact(artifact, cfg) {
@@ -454,13 +430,6 @@ async function downloadAndSaveArtifact(artifact, cfg) {
     const headers = {
       "User-Agent": `neuroboy-mcp/${VERSION}`,
     };
-    if (
-      cfg.apiKey &&
-      artifact.protocol === "https:" &&
-      artifact.origin === cfg.endpointOrigin
-    ) {
-      headers.Authorization = `Bearer ${cfg.apiKey}`;
-    }
 
     const res = await fetch(artifact.url, {
       method: "GET",
@@ -597,17 +566,39 @@ async function downloadAndSaveArtifact(artifact, cfg) {
   }
 }
 
+function drainArtifactQueue() {
+  while (
+    inFlightArtifactDownloads < MAX_CONCURRENT_ARTIFACT_DOWNLOADS &&
+    artifactDownloadQueue.length > 0
+  ) {
+    const artifact = artifactDownloadQueue.shift();
+    inFlightArtifactDownloads++;
+    downloadAndSaveArtifact(artifact, config)
+      .catch(() => {
+        process.stderr.write("[neuroboy-mcp] Unhandled artifact download error\n");
+      })
+      .finally(() => {
+        inFlightArtifactDownloads--;
+        drainArtifactQueue();
+        maybeExit();
+      });
+  }
+}
+
 function scheduleArtifactSaves(result) {
   if (!config.saveArtifactsDir || !result || typeof result !== "object") return;
   const artifacts = extractArtifactUrls(result, config);
   if (artifacts.length === 0) return;
   for (const artifact of artifacts) {
-    const task = downloadAndSaveArtifact(artifact, config).finally(() => {
-      pendingArtifactTasks.delete(task);
-      maybeExit();
-    });
-    pendingArtifactTasks.add(task);
+    if (artifactDownloadQueue.length >= MAX_ARTIFACT_QUEUE_LEN) {
+      process.stderr.write(
+        `[neuroboy-mcp] Artifact download queue full; skipped ${artifact.filename}\n`
+      );
+      break;
+    }
+    artifactDownloadQueue.push(artifact);
   }
+  drainArtifactQueue();
 }
 
 let sessionId = null;
@@ -616,10 +607,17 @@ let inFlight = 0;
 let queuedBytes = 0;
 const queue = [];
 const activeControllers = new Map();
+const pendingToolCalls = new Map();
 let stdinClosed = false;
 
 async function maybeExit() {
-  if (stdinClosed && inFlight === 0 && queue.length === 0 && pendingArtifactTasks.size === 0) {
+  if (
+    stdinClosed &&
+    inFlight === 0 &&
+    queue.length === 0 &&
+    inFlightArtifactDownloads === 0 &&
+    artifactDownloadQueue.length === 0
+  ) {
     await writeChain;
     process.exitCode = 0;
   }
@@ -652,11 +650,11 @@ async function forwardMessage(entry) {
         protocolVersion = upstreamMsg.result.protocolVersion;
       }
       settled = true;
+      const calledTool = pendingToolCalls.get(requestId);
+      pendingToolCalls.delete(requestId);
       writeJsonLine(upstreamMsg);
-      const calledTool = typeof msg.params?.name === "string" ? msg.params.name : "";
       if (
-        msg.method === "tools/call" &&
-        calledTool.startsWith("cad_") &&
+        calledTool === "cad_render_and_validate" &&
         hasResult &&
         upstreamMsg.result &&
         typeof upstreamMsg.result === "object"
@@ -699,6 +697,13 @@ async function forwardMessage(entry) {
         controller.abort();
       },
     });
+    if (
+      msg.method === "tools/call" &&
+      typeof msg.params?.name === "string" &&
+      pendingToolCalls.size < MAX_PENDING_TOOL_CALLS
+    ) {
+      pendingToolCalls.set(requestId, msg.params.name);
+    }
   }
   const timer = setTimeout(() => {
     timedOut = true;
@@ -803,6 +808,7 @@ async function forwardMessage(entry) {
     clearTimeout(timer);
     if (isRequest) {
       activeControllers.delete(requestId);
+      pendingToolCalls.delete(requestId);
     }
     if (isRequest && !settled) {
       fail(-32603, "Upstream closed without a response");
@@ -922,12 +928,14 @@ async function runStdinLoop() {
 }
 
 process.on("SIGINT", () => {
+  artifactDownloadQueue.length = 0;
   for (const c of activeControllers.values()) c.abort();
   for (const c of activeArtifactControllers) c.abort();
   stdinClosed = true;
   maybeExit();
 });
 process.on("SIGTERM", () => {
+  artifactDownloadQueue.length = 0;
   for (const c of activeControllers.values()) c.abort();
   for (const c of activeArtifactControllers) c.abort();
   stdinClosed = true;

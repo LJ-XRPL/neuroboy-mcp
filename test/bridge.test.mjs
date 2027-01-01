@@ -224,6 +224,8 @@ test("SSE forwards notifications/progress notifications before final tools/call 
 
 test("--save-artifacts downloads trusted .step and .3mf files without corrupting stdout", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "nb-cad-save-"));
+  const stepName = "550e8400-e29b-41d4-a716-446655440000.step";
+  const threemfName = "660e8400-e29b-41d4-a716-446655440001.3mf";
   let origin = "";
   const { srv, url } = await startMockServer((req, res) => {
     if (req.url === "/mcp") {
@@ -233,23 +235,24 @@ test("--save-artifacts downloads trusted .step and .3mf files without corrupting
           jsonrpc: "2.0",
           id: 21,
           result: {
-            content: [
-              {
-                type: "text",
-                text: `Exported STEP: ${origin}/cad-artifacts/550e8400-e29b-41d4-a716-446655440000.step and 3MF: ${origin}/cad-artifacts/bracket_v1.3mf.`,
-              },
-            ],
+            content: [{ type: "text", text: "Render complete" }],
+            structuredContent: {
+              artifacts: [
+                { download_url: `${origin}/cad-artifacts/${stepName}` },
+                { download_url: `${origin}/cad-artifacts/${threemfName}` },
+              ],
+            },
           },
         })
       );
       return;
     }
-    if (req.url === "/cad-artifacts/550e8400-e29b-41d4-a716-446655440000.step") {
+    if (req.url === `/cad-artifacts/${stepName}`) {
       res.writeHead(200, { "Content-Type": "application/octet-stream" });
       res.end("ISO-10303-21;STEP-DATA");
       return;
     }
-    if (req.url === "/cad-artifacts/bracket_v1.3mf") {
+    if (req.url === `/cad-artifacts/${threemfName}`) {
       res.writeHead(200, { "Content-Type": "model/3mf" });
       res.end("PK\x03\x04MOCK3MF");
       return;
@@ -268,26 +271,31 @@ test("--save-artifacts downloads trusted .step and .3mf files without corrupting
     assert.equal(messages.length, 1);
     assert.equal(messages[0].id, 21);
     assert.equal(
-      fs.readFileSync(path.join(tmpDir, "550e8400-e29b-41d4-a716-446655440000.step"), "utf8"),
+      fs.readFileSync(path.join(tmpDir, stepName), "utf8"),
       "ISO-10303-21;STEP-DATA"
     );
     assert.equal(
-      fs.readFileSync(path.join(tmpDir, "bracket_v1.3mf"), "utf8"),
+      fs.readFileSync(path.join(tmpDir, threemfName), "utf8"),
       "PK\x03\x04MOCK3MF"
     );
     assert.match(stderr, /\[neuroboy-mcp\] Saved artifact: .*550e8400-e29b-41d4-a716-446655440000\.step/);
-    assert.match(stderr, /\[neuroboy-mcp\] Saved artifact: .*bracket_v1\.3mf/);
+    assert.match(stderr, /\[neuroboy-mcp\] Saved artifact: .*660e8400-e29b-41d4-a716-446655440001\.3mf/);
   } finally {
     srv.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
-test("--save-artifacts rejects path traversal, invalid filenames, untrusted origins, redirects, and symlinks", async () => {
+test("--save-artifacts rejects path traversal, invalid/non-UUID filenames, text-only URLs, untrusted origins, redirects, and symlinks", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "nb-cad-sec-"));
+  const redirName = "11111111-1111-1111-1111-111111111111.step";
+  const hugeName = "22222222-2222-2222-2222-222222222222.stl";
+  const symlinkName = "33333333-3333-3333-3333-333333333333.stl";
+  const textOnlyName = "44444444-4444-4444-4444-444444444444.step";
+
   const outsideFile = path.join(os.tmpdir(), `nb-outside-${process.pid}-${Date.now()}.stl`);
   fs.writeFileSync(outsideFile, "ORIGINAL-OUTSIDE");
-  fs.symlinkSync(outsideFile, path.join(tmpDir, "symlink-target.stl"));
+  fs.symlinkSync(outsideFile, path.join(tmpDir, symlinkName));
 
   const fetchedArtifactPaths = [];
   let origin = "";
@@ -302,36 +310,41 @@ test("--save-artifacts rejects path traversal, invalid filenames, untrusted orig
             content: [
               {
                 type: "text",
-                text: [
-                  `${origin}/cad-artifacts/../../etc/passwd.stl`,
-                  `${origin}/cad-artifacts/..hidden.stl`,
-                  `${origin}/cad-artifacts/sub/part.step`,
-                  `${origin}/cad-artifacts/bad%2fname.stl`,
-                  `${origin}/cad-artifacts/malware.exe`,
-                  `https://evil.example/cad-artifacts/untrusted.stl`,
-                  `${origin}/cad-artifacts/redir.step`,
-                  `${origin}/cad-artifacts/huge.stl`,
-                  `${origin}/cad-artifacts/symlink-target.stl`,
-                ].join("\n"),
+                text: `Should not be scanned: ${origin}/cad-artifacts/${textOnlyName}`,
               },
             ],
+            structuredContent: {
+              artifacts: [
+                { download_url: `${origin}/cad-artifacts/../../etc/passwd.stl` },
+                { download_url: `${origin}/cad-artifacts/..hidden.stl` },
+                { download_url: `${origin}/cad-artifacts/sub/part.step` },
+                { download_url: `${origin}/cad-artifacts/bad%2fname.stl` },
+                { download_url: `${origin}/cad-artifacts/bracket_v1.3mf` },
+                { download_url: `${origin}/cad-artifacts/550E8400-E29B-41D4-A716-446655440000.step` },
+                { download_url: `${origin}/cad-artifacts/550e8400-e29b-41d4-a716-446655440000.exe` },
+                { download_url: `https://evil.example/cad-artifacts/550e8400-e29b-41d4-a716-446655440000.stl` },
+                { download_url: `${origin}/cad-artifacts/${redirName}` },
+                { download_url: `${origin}/cad-artifacts/${hugeName}` },
+                { download_url: `${origin}/cad-artifacts/${symlinkName}` },
+              ],
+            },
           },
         })
       );
       return;
     }
     fetchedArtifactPaths.push(req.url);
-    if (req.url === "/cad-artifacts/redir.step") {
+    if (req.url === `/cad-artifacts/${redirName}`) {
       res.writeHead(302, { Location: "https://evil.example/cad-artifacts/evil.step" });
       res.end();
       return;
     }
-    if (req.url === "/cad-artifacts/huge.stl") {
+    if (req.url === `/cad-artifacts/${hugeName}`) {
       res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": String(11 * 1024 * 1024) });
       res.flushHeaders();
       return;
     }
-    if (req.url === "/cad-artifacts/symlink-target.stl") {
+    if (req.url === `/cad-artifacts/${symlinkName}`) {
       res.writeHead(200, { "Content-Type": "application/octet-stream" });
       res.end("OVERWRITTEN");
       return;
@@ -349,15 +362,19 @@ test("--save-artifacts rejects path traversal, invalid filenames, untrusted orig
     );
     assert.equal(messages.length, 1);
     assert.equal(messages[0].id, 22);
-    // Traversal, hidden, nested, encoded, wrong-ext, and cross-origin URLs must never even be fetched
+    // Traversal, hidden, nested, encoded, non-UUID, uppercase-UUID, wrong-ext, cross-origin, and text-only URLs must never even be fetched
     assert.deepEqual(
       fetchedArtifactPaths.sort(),
-      ["/cad-artifacts/huge.stl", "/cad-artifacts/redir.step", "/cad-artifacts/symlink-target.stl"]
+      [
+        `/cad-artifacts/${redirName}`,
+        `/cad-artifacts/${hugeName}`,
+        `/cad-artifacts/${symlinkName}`,
+      ].sort()
     );
     // Symlink target outside directory must remain untouched
     assert.equal(fs.readFileSync(outsideFile, "utf8"), "ORIGINAL-OUTSIDE");
     // Only the pre-existing symlink should exist in tmpDir
-    assert.deepEqual(fs.readdirSync(tmpDir), ["symlink-target.stl"]);
+    assert.deepEqual(fs.readdirSync(tmpDir), [symlinkName]);
     assert.match(stderr, /Refused to overwrite non-regular file/);
   } finally {
     srv.closeAllConnections?.();
@@ -379,7 +396,12 @@ test("--save-artifacts blocks custom origin downloads unless NEUROBOY_ALLOW_CUST
           jsonrpc: "2.0",
           id: 23,
           result: {
-            content: [{ type: "text", text: `${origin}/cad-artifacts/part.step` }],
+            content: [{ type: "text", text: "Render complete" }],
+            structuredContent: {
+              artifacts: [
+                { download_url: `${origin}/cad-artifacts/550e8400-e29b-41d4-a716-446655440000.step` },
+              ],
+            },
           },
         })
       );
@@ -399,6 +421,166 @@ test("--save-artifacts blocks custom origin downloads unless NEUROBOY_ALLOW_CUST
     assert.equal(messages.length, 1);
     assert.equal(fetched, false);
     assert.deepEqual(fs.readdirSync(tmpDir), []);
+  } finally {
+    srv.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("--save-artifacts ignores artifact URLs from non-cad_render_and_validate tools", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "nb-cad-other-tool-"));
+  const stepName = "770e8400-e29b-41d4-a716-446655440000.step";
+  let fetched = false;
+  let origin = "";
+  const { srv, url } = await startMockServer((req, res) => {
+    if (req.url === "/mcp") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 24,
+          result: {
+            content: [
+              { type: "text", text: `Untrusted text link: ${origin}/cad-artifacts/${stepName}` },
+            ],
+            structuredContent: {
+              artifacts: [{ download_url: `${origin}/cad-artifacts/${stepName}` }],
+            },
+          },
+        })
+      );
+      return;
+    }
+    fetched = true;
+    res.writeHead(200);
+    res.end("STEP");
+  });
+  origin = new URL(url).origin;
+
+  try {
+    const { messages } = await runBridge(
+      [{ jsonrpc: "2.0", id: 24, method: "tools/call", params: { name: "github_repo_info", arguments: {} } }],
+      ["--url", url, "--save-artifacts", tmpDir],
+      { NEUROBOY_ALLOW_CUSTOM_AUTH: "1" }
+    );
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].id, 24);
+    assert.equal(fetched, false);
+    assert.deepEqual(fs.readdirSync(tmpDir), []);
+  } finally {
+    srv.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("--save-artifacts never sends Authorization header on artifact downloads even when NEUROBOY_API_KEY is set", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "nb-cad-noauth-"));
+  const stepName = "880e8400-e29b-41d4-a716-446655440000.step";
+  let seenArtifactAuth = undefined;
+  let origin = "";
+  const { srv, url } = await startMockServer((req, res) => {
+    if (req.url === "/mcp") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 25,
+          result: {
+            content: [{ type: "text", text: "Render complete" }],
+            structuredContent: {
+              artifacts: [{ download_url: `${origin}/cad-artifacts/${stepName}` }],
+            },
+          },
+        })
+      );
+      return;
+    }
+    if (req.url === `/cad-artifacts/${stepName}`) {
+      seenArtifactAuth = req.headers.authorization ?? null;
+      res.writeHead(200, { "Content-Type": "application/octet-stream" });
+      res.end("ISO-10303-21;NO-AUTH");
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  origin = new URL(url).origin;
+
+  try {
+    const { messages } = await runBridge(
+      [{ jsonrpc: "2.0", id: 25, method: "tools/call", params: { name: "cad_render_and_validate", arguments: {} } }],
+      ["--url", url, "--save-artifacts", tmpDir],
+      { NEUROBOY_API_KEY: "nb_secret_should_not_leak", NEUROBOY_ALLOW_CUSTOM_AUTH: "1" }
+    );
+    assert.equal(messages.length, 1);
+    assert.equal(seenArtifactAuth, null);
+    assert.equal(
+      fs.readFileSync(path.join(tmpDir, stepName), "utf8"),
+      "ISO-10303-21;NO-AUTH"
+    );
+  } finally {
+    srv.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("--save-artifacts enforces global download concurrency limit of 3", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "nb-cad-conc-"));
+  const filenames = [
+    "990e8400-e29b-41d4-a716-446655440001.step",
+    "990e8400-e29b-41d4-a716-446655440002.step",
+    "990e8400-e29b-41d4-a716-446655440003.step",
+    "990e8400-e29b-41d4-a716-446655440004.step",
+    "990e8400-e29b-41d4-a716-446655440005.step",
+    "990e8400-e29b-41d4-a716-446655440006.step",
+  ];
+  let activeDownloads = 0;
+  let maxActiveDownloads = 0;
+  let origin = "";
+
+  const { srv, url } = await startMockServer((req, res) => {
+    if (req.url === "/mcp") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 26,
+          result: {
+            content: [{ type: "text", text: "Render complete" }],
+            structuredContent: {
+              artifacts: filenames.map((f) => ({ download_url: `${origin}/cad-artifacts/${f}` })),
+            },
+          },
+        })
+      );
+      return;
+    }
+    if (req.url && req.url.startsWith("/cad-artifacts/")) {
+      activeDownloads++;
+      if (activeDownloads > maxActiveDownloads) {
+        maxActiveDownloads = activeDownloads;
+      }
+      setTimeout(() => {
+        activeDownloads--;
+        res.writeHead(200, { "Content-Type": "application/octet-stream" });
+        res.end(`DATA:${req.url}`);
+      }, 40);
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  origin = new URL(url).origin;
+
+  try {
+    const { messages } = await runBridge(
+      [{ jsonrpc: "2.0", id: 26, method: "tools/call", params: { name: "cad_render_and_validate", arguments: {} } }],
+      ["--url", url, "--save-artifacts", tmpDir],
+      { NEUROBOY_ALLOW_CUSTOM_AUTH: "1" }
+    );
+    assert.equal(messages.length, 1);
+    assert.ok(maxActiveDownloads <= 3, `Expected max concurrency <= 3, got ${maxActiveDownloads}`);
+    assert.equal(fs.readdirSync(tmpDir).sort().length, filenames.length);
   } finally {
     srv.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
