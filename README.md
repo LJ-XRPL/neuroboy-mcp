@@ -1,11 +1,11 @@
-# NEUROBOY MCP — Swappable 29.6 MB Specialist AI Cartridges for Claude Code, Cursor & Codex
+# NEUROBOY MCP — 32 Verified Vertical Tools & 7 Specialist AI Cartridges for Any Agent Harness
 
 <p align="center">
   <b>English</b> · <a href="README_JA.md">日本語</a> · <a href="README_ZH.md">简体中文</a>
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/LJ-XRPL/neuroboy-mcp/main/assets/neuroboy-mcp-hero.jpg" alt="NEUROBOY 9B MCP — Plug 7 Specialist Brains into Claude Code & Cursor" width="100%" />
+  <img src="https://raw.githubusercontent.com/neuroboy-ai/neuroboy-mcp/main/assets/neuroboy-mcp-hero.jpg" alt="NEUROBOY 9B MCP — Verified Vertical MCP Server for Any AI Harness" width="100%" />
 </p>
 
 <p align="center">
@@ -21,17 +21,26 @@
   <a href="https://neuroboy.ai/benchmarks?utm_source=github"><img src="https://img.shields.io/badge/H100%20Benchmarks-Base%20vs%20v4-8b5cf6?style=for-the-badge" alt="Benchmarks" /></a>
 </p>
 
-**NEUROBOY 9B** pairs a single Qwen3.5-9B core with **7 hot-swappable 29.6 MB specialist cartridges** (`5 ms` swap, **32K default context**, live edge-cached MCP data tools) over **Streamable HTTP MCP**, **OpenAI `/v1`**, and **Anthropic `/v1/messages`**.
+**NEUROBOY 9B** pairs a single Qwen3.5-9B core with **zero-install 3D CAD MCP tools** (`build123d` / `CadQuery` / `OpenSCAD` with 4-angle visual feedback & STEP/3MF export), **live edge-cached MCP data tools**, and **7 hot-swappable 29.6 MB specialist cartridges** (`5 ms` swap, **32K default context**) over **Streamable HTTP MCP**, **OpenAI `/v1`**, and **Anthropic `/v1/messages`**.
 
-Keep Claude Code, Cursor, or Codex in charge of your workspace—and call a bounded specialist cartridge whenever you need verified multi-step domain math, live SEC filings, Hyperliquid HIP-3 perps, XRPL protocol state, or Rust security auditing.
+Keep Claude Code, Cursor, or Codex in charge of your workspace—and call zero-install parametric 3D CAD rendering, verified multi-step domain math, live SEC filings, Hyperliquid HIP-3 perps, XRPL protocol state, or Rust security auditing directly from your editor.
 
 ---
 
-## 10-Second Setup
+## 10-Second Setup (Any Agent Harness)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/LJ-XRPL/neuroboy-mcp/main/assets/neuroboy-mcp-demo.gif" alt="NEUROBOY 9B MCP Setup & H100 Benchmark Demo" width="100%" />
+  <img src="https://raw.githubusercontent.com/neuroboy-ai/neuroboy-mcp/main/assets/neuroboy-mcp-demo.gif" alt="NEUROBOY 9B MCP Setup & H100 Benchmark Demo" width="100%" />
 </p>
+
+| Harness / Client | One-Line Setup |
+| :--- | :--- |
+| **Any Streamable HTTP MCP Client** | `https://neuroboy.ai/mcp` (MCP `2025-03-26` · `/.well-known/mcp.json`) |
+| **Codex CLI** | `codex mcp add neuroboy --url https://neuroboy.ai/mcp` |
+| **Claude Code** | `claude mcp add --transport http neuroboy https://neuroboy.ai/mcp` |
+| **Cursor / Windsurf / Cline** | Add `{"mcpServers":{"neuroboy":{"url":"https://neuroboy.ai/mcp"}}}` to `mcp.json` |
+| **VS Code / Copilot** | Add `{"servers":{"neuroboy":{"type":"http","url":"https://neuroboy.ai/mcp"}}}` to `.vscode/mcp.json` |
+| **Claude Desktop / Stdio Clients** | `npx -y neuroboy-mcp@0.6.16` |
 
 ### Claude Code (1 command, zero install)
 ```bash
@@ -44,12 +53,12 @@ claude mcp add --transport http neuroboy https://neuroboy.ai/mcp
   "mcpServers": {
     "neuroboy": {
       "command": "npx",
-      "args": ["-y", "neuroboy-mcp@0.6.13"]
+      "args": ["-y", "neuroboy-mcp@0.6.16", "--save-artifacts", "/path/to/cad-exports"]
     }
   }
 }
 ```
-*(Optional: set `NEUROBOY_API_KEY` in `env` for Pro cartridges; the free tier works with no key. Forwards JSON-RPC 2.0 over HTTPS to `https://neuroboy.ai/mcp`.)*
+*(Optional: omit `--save-artifacts <dir>` if you don't need automatic local `.step`/`.3mf`/`.stl` downloads, or set `NEUROBOY_SAVE_ARTIFACTS_DIR` in `env`. Set `NEUROBOY_API_KEY` in `env` for Pro cartridges; the free tier and 3D CAD tools work with no key. Forwards JSON-RPC 2.0 and SSE `notifications/progress` over HTTPS to `https://neuroboy.ai/mcp`.)*
 
 ### Cursor (`.cursor/mcp.json`)
 ```json
@@ -93,6 +102,26 @@ ANTHROPIC_BASE_URL=https://neuroboy.ai ANTHROPIC_API_KEY=YOUR_KEY claude --model
 
 ---
 
+## Zero-Install 3D CAD MCP Tools
+
+Build parametric **`build123d`**, **`CadQuery`**, and **`OpenSCAD`** parts with **4-angle visual feedback**, printability checks, and **STEP / 3MF / STL export** directly inside Claude Code, Cursor, and Claude Desktop—no local Python CAD environment required:
+
+| Tool / Prompt | Purpose |
+|---|---|
+| `cad_render_and_validate` | Execute `build123d`, `CadQuery`, or `OpenSCAD` code in a sandbox, return 4-angle multimodal PNG renders + bounding box/volume + downloadable `.step` / `.3mf` / `.stl` artifacts |
+| `cad_printability_check` | Validate wall thickness, overhangs, manifoldness, and bed fit for FDM/SLA 3D printing |
+| `hardware_spec_lookup` | Look up exact mechanical tolerances, metric fastener dimensions (M2–M10), heat-set inserts, bearings, and PCB mounting specs |
+| `/cad` (Claude Code prompt) | End-to-end guided workflow: spec lookup → parametric build → 4-angle visual inspection → printability check → STEP/3MF export |
+
+### MCP Protocol Features
+- **Tool Annotations** (`readOnlyHint`, `idempotentHint`, `openWorldHint`) for safe auto-approval in MCP clients
+- **Multimodal Image Returns** — 4-angle CAD inspection PNGs returned inline to vision-capable models
+- **SSE Progress Notifications** (`notifications/progress`) — live progress bars in Claude Code & Claude Desktop during CAD renders and specialist reasoning
+- **Dynamic Resource Templates** — direct URI access to generated artifacts and live domain snapshots
+- **Local Artifact Auto-Save (`--save-artifacts <dir>` / `NEUROBOY_SAVE_ARTIFACTS_DIR`)** — opt-in automatic download of exported `.step`, `.3mf`, and `.stl` files with strict origin, filename, size (10 MB), and realpath containment checks
+
+---
+
 ## Specialist Cartridges & Live Edge-Cached MCP Tools
 
 | Model ID | Specialist | Live MCP Tools | Tier |
@@ -130,7 +159,7 @@ Full methodology & caveats: [neuroboy.ai/benchmarks](https://neuroboy.ai/benchma
 
 ## Included in This Repository
 
-- `.claude-plugin/plugin.json` + `commands/` — Ready-to-use Claude Code slash commands (`/fin`, `/dev`, `/hip3`, `/xrp`)
+- `.claude-plugin/plugin.json` + `commands/` — Ready-to-use Claude Code slash commands (`/cad`, `/fin`, `/dev`, `/hip3`, `/xrp`)
 - `.cursor/mcp.json` & `.vscode/mcp.json` — Drop-in IDE MCP configs
 - `server.json` — Official MCP Registry descriptor (`https://neuroboy.ai/mcp`)
 - Desktop apps (signed & Apple-notarized macOS Apple Silicon `.dmg` + Windows x64 `.exe`): [neuroboy.ai](https://neuroboy.ai/?utm_source=github)

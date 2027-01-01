@@ -1,7 +1,7 @@
 {
   "name": "neuroboy-mcp",
-  "version": "0.6.13",
-  "description": "MCP server for NEUROBOY 9B: 22 tools (15 live data tools + 7 specialist AI cartridges for SEC EDGAR, OpenFDA, OSV.dev, markets, grid)",
+  "version": "0.6.16",
+  "description": "Verified vertical MCP server for any AI harness (Codex, Claude Code, Cursor, VS Code, Windsurf, Gemini CLI): 32 live MCP tools (SEC EDGAR DCF, Hyperliquid L2/liq, XRPL AMM/CLOB, Rust Cargo.lock OSV, OpenFDA/PubMed, 3D CAD) & 7 specialist 9B cartridges",
   "mcpName": "ai.neuroboy/neuroboy-mcp",
   "type": "module",
   "bin": {
@@ -21,6 +21,13 @@
     "mcp-server",
     "model-context-protocol",
     "neuroboy",
+    "cad",
+    "3d-printing",
+    "build123d",
+    "cadquery",
+    "openscad",
+    "step",
+    "3mf",
     "sec-edgar",
     "xbrl",
     "yahoo-finance",
@@ -40,10 +47,10 @@
   "homepage": "https://neuroboy.ai/mcp-guide",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LJ-XRPL/neuroboy-mcp.git"
+    "url": "git+https://github.com/neuroboy-ai/neuroboy-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/LJ-XRPL/neuroboy-mcp/issues"
+    "url": "https://github.com/neuroboy-ai/neuroboy-mcp/issues"
   },
   "scripts": {
     "check": "node --check bin/neuroboy-mcp.mjs",

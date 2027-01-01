@@ -8,12 +8,16 @@
  * Environment variables:
  *   NEUROBOY_API_KEY            Optional Bearer token (sent only to https://neuroboy.ai by default)
  *   NEUROBOY_MCP_URL            Optional endpoint override (default: https://neuroboy.ai/mcp)
- *   NEUROBOY_ALLOW_CUSTOM_AUTH  Set to "1" to allow sending NEUROBOY_API_KEY to a custom HTTPS URL
+ *   NEUROBOY_ALLOW_CUSTOM_AUTH  Set to "1" to allow sending NEUROBOY_API_KEY (and saving artifacts) from a custom endpoint
+ *   NEUROBOY_SAVE_ARTIFACTS_DIR Optional directory to auto-save downloaded CAD artifacts (.step/.3mf/.stl)
  */
 
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import process from "node:process";
 
-const VERSION = "0.6.13";
+const VERSION = "0.6.16";
 const DEFAULT_URL = "https://neuroboy.ai/mcp";
 const DEFAULT_ORIGIN = new URL(DEFAULT_URL).origin;
 const DEFAULT_TIMEOUT_MS = 90_000;
@@ -27,6 +31,12 @@ const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
 const MAX_SSE_EVENT_BYTES = 4 * 1024 * 1024;
 const MAX_ERROR_BODY_BYTES = 4 * 1024;
 const MAX_SESSION_ID_BYTES = 256;
+const MAX_ARTIFACT_BYTES = 10 * 1024 * 1024;
+const ARTIFACT_TIMEOUT_MS = 30_000;
+const MAX_ARTIFACTS_PER_RESPONSE = 16;
+const ARTIFACT_PATH_PREFIX = "/cad-artifacts/";
+const ARTIFACT_FILENAME_RE = /^[a-zA-Z0-9._-]{1,128}\.(step|3mf|stl)$/;
+const ARTIFACT_URL_CANDIDATE_RE = /https?:\/\/[^\s"'<>)\]]+/gi;
 
 function printHelp() {
   process.stderr.write(
@@ -34,15 +44,24 @@ function printHelp() {
       `neuroboy-mcp v${VERSION} — Stdio MCP bridge for NEUROBOY 9B`,
       "",
       "Usage:",
-      `  npx -y neuroboy-mcp@${VERSION} [--url <https://...>] [--timeout <ms>]`,
+      `  npx -y neuroboy-mcp@${VERSION} [--url <https://...>] [--timeout <ms>] [--save-artifacts <dir>]`,
       "",
       "Environment:",
       "  NEUROBOY_API_KEY            Optional Bearer API key (free tier requires no key)",
       "  NEUROBOY_MCP_URL            Optional MCP endpoint URL (default: https://neuroboy.ai/mcp)",
-      "  NEUROBOY_ALLOW_CUSTOM_AUTH  Set to 1 to forward NEUROBOY_API_KEY to a custom HTTPS endpoint",
+      "  NEUROBOY_ALLOW_CUSTOM_AUTH  Set to 1 to forward NEUROBOY_API_KEY / artifacts for a custom endpoint",
+      "  NEUROBOY_SAVE_ARTIFACTS_DIR Optional directory to auto-save CAD artifacts (.step, .3mf, .stl)",
       "",
       "Docs: https://neuroboy.ai/mcp-guide",
     ].join("\n") + "\n"
+  );
+}
+
+function isLocalhostUrl(parsed) {
+  return (
+    parsed.hostname === "localhost" ||
+    parsed.hostname === "127.0.0.1" ||
+    parsed.hostname === "[::1]"
   );
 }
 
@@ -59,11 +78,7 @@ function validateEndpointUrl(raw) {
   if (parsed.hash) {
     throw new Error("MCP endpoint URL must not contain a fragment");
   }
-  const isLocalhost =
-    parsed.hostname === "localhost" ||
-    parsed.hostname === "127.0.0.1" ||
-    parsed.hostname === "[::1]";
-  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && isLocalhost)) {
+  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && isLocalhostUrl(parsed))) {
     throw new Error("MCP endpoint URL must use https:// (or http://localhost for local dev)");
   }
   return parsed;
@@ -72,6 +87,7 @@ function validateEndpointUrl(raw) {
 function parseArgs(argv) {
   let url = process.env.NEUROBOY_MCP_URL || DEFAULT_URL;
   let timeoutMs = DEFAULT_TIMEOUT_MS;
+  let saveArtifactsDir = (process.env.NEUROBOY_SAVE_ARTIFACTS_DIR || "").trim();
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -98,7 +114,19 @@ function parseArgs(argv) {
       timeoutMs = Math.min(MAX_TIMEOUT_MS, Math.max(MIN_TIMEOUT_MS, next));
       continue;
     }
+    if (arg === "--save-artifacts") {
+      const next = argv[++i];
+      if (!next || !next.trim()) {
+        throw new Error("--save-artifacts requires a directory path");
+      }
+      saveArtifactsDir = next.trim();
+      continue;
+    }
     throw new Error("Unknown CLI argument (use --help for usage)");
+  }
+
+  if (saveArtifactsDir && saveArtifactsDir.includes("\0")) {
+    throw new Error("Artifact save directory path contains invalid NUL character");
   }
 
   const parsedUrl = validateEndpointUrl(url);
@@ -108,7 +136,8 @@ function parseArgs(argv) {
   }
 
   const isTrustedOrigin = parsedUrl.origin === DEFAULT_ORIGIN && parsedUrl.protocol === "https:";
-  const allowCustom = process.env.NEUROBOY_ALLOW_CUSTOM_AUTH === "1" && parsedUrl.protocol === "https:";
+  const allowCustomAuthEnv = process.env.NEUROBOY_ALLOW_CUSTOM_AUTH === "1";
+  const allowCustom = allowCustomAuthEnv && parsedUrl.protocol === "https:";
   let apiKey = "";
   if (rawKey) {
     if (isTrustedOrigin || allowCustom) {
@@ -122,8 +151,11 @@ function parseArgs(argv) {
 
   return {
     endpoint: parsedUrl.toString(),
+    endpointOrigin: parsedUrl.origin,
     timeoutMs,
     apiKey,
+    saveArtifactsDir: saveArtifactsDir ? path.resolve(saveArtifactsDir) : "",
+    allowCustomArtifacts: allowCustomAuthEnv,
   };
 }
 
@@ -316,6 +348,268 @@ try {
   process.exit(1);
 }
 
+function parseTrustedArtifactUrl(rawUrl, cfg) {
+  if (typeof rawUrl !== "string" || rawUrl.length === 0 || rawUrl.length > 512) {
+    return null;
+  }
+  let end = rawUrl.length;
+  while (end > 0 && ".,;:!?".includes(rawUrl[end - 1])) {
+    end -= 1;
+  }
+  const cleaned = rawUrl.slice(0, end);
+  if (cleaned.includes("..") || cleaned.includes("\\")) {
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = new URL(cleaned);
+  } catch {
+    return null;
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    return null;
+  }
+  const isDefaultTrusted =
+    parsed.origin === DEFAULT_ORIGIN && parsed.protocol === "https:";
+  const isCustomTrusted =
+    cfg.allowCustomArtifacts &&
+    parsed.origin === cfg.endpointOrigin &&
+    (parsed.protocol === "https:" ||
+      (parsed.protocol === "http:" && isLocalhostUrl(parsed)));
+  if (!isDefaultTrusted && !isCustomTrusted) {
+    return null;
+  }
+  if (!parsed.pathname.startsWith(ARTIFACT_PATH_PREFIX)) {
+    return null;
+  }
+  const filename = parsed.pathname.slice(ARTIFACT_PATH_PREFIX.length);
+  if (
+    !filename ||
+    filename.includes("/") ||
+    filename.includes("\\") ||
+    filename.startsWith(".") ||
+    filename.includes("..") ||
+    !ARTIFACT_FILENAME_RE.test(filename)
+  ) {
+    return null;
+  }
+  return {
+    url: parsed.toString(),
+    origin: parsed.origin,
+    protocol: parsed.protocol,
+    filename,
+  };
+}
+
+function extractArtifactUrls(result, cfg) {
+  const found = [];
+  const seenUrls = new Set();
+  const stack = [{ val: result, depth: 0 }];
+
+  while (stack.length > 0 && found.length < MAX_ARTIFACTS_PER_RESPONSE) {
+    const { val, depth } = stack.pop();
+    if (val == null || depth > 16) continue;
+    if (typeof val === "string") {
+      if (!val.includes(ARTIFACT_PATH_PREFIX)) continue;
+      ARTIFACT_URL_CANDIDATE_RE.lastIndex = 0;
+      let match;
+      while ((match = ARTIFACT_URL_CANDIDATE_RE.exec(val)) !== null) {
+        const parsed = parseTrustedArtifactUrl(match[0], cfg);
+        if (parsed && !seenUrls.has(parsed.url)) {
+          seenUrls.add(parsed.url);
+          found.push(parsed);
+          if (found.length >= MAX_ARTIFACTS_PER_RESPONSE) break;
+        }
+      }
+      continue;
+    }
+    if (Array.isArray(val)) {
+      for (let i = val.length - 1; i >= 0; i--) {
+        stack.push({ val: val[i], depth: depth + 1 });
+      }
+      continue;
+    }
+    if (typeof val === "object") {
+      const isBinaryContent = val.type === "image" || val.type === "audio";
+      for (const [k, v] of Object.entries(val)) {
+        if (isBinaryContent && k === "data") continue;
+        if (k === "blob" && typeof v === "string") continue;
+        stack.push({ val: v, depth: depth + 1 });
+      }
+    }
+  }
+  return found;
+}
+
+const pendingArtifactTasks = new Set();
+const activeArtifactControllers = new Set();
+
+async function downloadAndSaveArtifact(artifact, cfg) {
+  const controller = new AbortController();
+  activeArtifactControllers.add(controller);
+  const timeoutMs = Math.min(cfg.timeoutMs, ARTIFACT_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const headers = {
+      "User-Agent": `neuroboy-mcp/${VERSION}`,
+    };
+    if (
+      cfg.apiKey &&
+      artifact.protocol === "https:" &&
+      artifact.origin === cfg.endpointOrigin
+    ) {
+      headers.Authorization = `Bearer ${cfg.apiKey}`;
+    }
+
+    const res = await fetch(artifact.url, {
+      method: "GET",
+      headers,
+      redirect: "error",
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      try {
+        await res.body?.cancel();
+      } catch {
+        // ignore
+      }
+      process.stderr.write(
+        `[neuroboy-mcp] Failed to download artifact ${artifact.filename}: HTTP ${res.status}\n`
+      );
+      return;
+    }
+
+    const contentLength = res.headers.get("content-length");
+    if (contentLength !== null) {
+      const parsedLen = Number(contentLength);
+      if (Number.isFinite(parsedLen) && parsedLen > MAX_ARTIFACT_BYTES) {
+        try {
+          await res.body?.cancel();
+        } catch {
+          // ignore
+        }
+        process.stderr.write(
+          `[neuroboy-mcp] Skipped artifact ${artifact.filename}: exceeds ${MAX_ARTIFACT_BYTES} byte limit\n`
+        );
+        return;
+      }
+    }
+
+    const chunks = [];
+    for await (const chunk of cappedBody(res.body, MAX_ARTIFACT_BYTES)) {
+      chunks.push(chunk);
+    }
+    const data = Buffer.concat(chunks);
+
+    await fs.promises.mkdir(cfg.saveArtifactsDir, { recursive: true });
+    const realDir = await fs.promises.realpath(cfg.saveArtifactsDir);
+    const targetPath = path.resolve(realDir, artifact.filename);
+    if (
+      path.dirname(targetPath) !== realDir ||
+      !targetPath.startsWith(realDir + path.sep)
+    ) {
+      process.stderr.write(
+        `[neuroboy-mcp] Rejected unsafe artifact path for ${artifact.filename}\n`
+      );
+      return;
+    }
+
+    try {
+      const st = await fs.promises.lstat(targetPath);
+      if (st.isSymbolicLink() || st.isDirectory()) {
+        process.stderr.write(
+          `[neuroboy-mcp] Refused to overwrite non-regular file: ${targetPath}\n`
+        );
+        return;
+      }
+    } catch (err) {
+      if (!err || err.code !== "ENOENT") {
+        throw err;
+      }
+    }
+
+    const tmpName = `.neuroboy-tmp-${process.pid}-${crypto.randomBytes(8).toString("hex")}`;
+    const tmpPath = path.join(realDir, tmpName);
+    const openFlags =
+      fs.constants.O_WRONLY |
+      fs.constants.O_CREAT |
+      fs.constants.O_EXCL |
+      (fs.constants.O_NOFOLLOW || 0);
+
+    let fh;
+    try {
+      fh = await fs.promises.open(tmpPath, openFlags, 0o644);
+      await fh.writeFile(data);
+      await fh.close();
+      fh = null;
+      const realTmp = await fs.promises.realpath(tmpPath);
+      if (path.dirname(realTmp) !== realDir) {
+        throw new Error("Temp file escaped target directory");
+      }
+      // Atomic publish without overwriting existing files
+      try {
+        await fs.promises.link(tmpPath, targetPath);
+      } catch (linkErr) {
+        if (linkErr && linkErr.code === "EEXIST") {
+          process.stderr.write(`[neuroboy-mcp] Skipped existing artifact (not overwriting): ${targetPath}\n`);
+          try { await fs.promises.unlink(tmpPath); } catch {}
+          return;
+        }
+        throw linkErr;
+      }
+      try {
+        await fs.promises.unlink(tmpPath);
+      } catch {
+        // ignore cleanup error after successful link
+      }
+    } catch (err) {
+      if (fh) {
+        try {
+          await fh.close();
+        } catch {
+          // ignore
+        }
+      }
+      try {
+        await fs.promises.unlink(tmpPath);
+      } catch {
+        // ignore
+      }
+      throw err;
+    }
+
+    process.stderr.write(`[neuroboy-mcp] Saved artifact: ${targetPath}\n`);
+  } catch (err) {
+    const reason =
+      err && err.code === "RESPONSE_TOO_LARGE"
+        ? `exceeds ${MAX_ARTIFACT_BYTES} byte limit`
+        : err && err.name === "AbortError"
+          ? "download timed out"
+          : "download error";
+    process.stderr.write(
+      `[neuroboy-mcp] Failed to save artifact ${artifact.filename}: ${reason}\n`
+    );
+  } finally {
+    clearTimeout(timer);
+    activeArtifactControllers.delete(controller);
+  }
+}
+
+function scheduleArtifactSaves(result) {
+  if (!config.saveArtifactsDir || !result || typeof result !== "object") return;
+  const artifacts = extractArtifactUrls(result, config);
+  if (artifacts.length === 0) return;
+  for (const artifact of artifacts) {
+    const task = downloadAndSaveArtifact(artifact, config).finally(() => {
+      pendingArtifactTasks.delete(task);
+      maybeExit();
+    });
+    pendingArtifactTasks.add(task);
+  }
+}
+
 let sessionId = null;
 let protocolVersion = null;
 let inFlight = 0;
@@ -325,7 +619,7 @@ const activeControllers = new Map();
 let stdinClosed = false;
 
 async function maybeExit() {
-  if (stdinClosed && inFlight === 0 && queue.length === 0) {
+  if (stdinClosed && inFlight === 0 && queue.length === 0 && pendingArtifactTasks.size === 0) {
     await writeChain;
     process.exitCode = 0;
   }
@@ -347,18 +641,28 @@ async function forwardMessage(entry) {
     if (!upstreamMsg || typeof upstreamMsg !== "object" || Array.isArray(upstreamMsg) || upstreamMsg.jsonrpc !== "2.0") {
       return settled;
     }
-    if (typeof upstreamMsg.method === "string") {
+    const hasResult = Object.prototype.hasOwnProperty.call(upstreamMsg, "result");
+    const hasError = Object.prototype.hasOwnProperty.call(upstreamMsg, "error");
+    if (typeof upstreamMsg.method === "string" && upstreamMsg.method.length > 0 && !hasResult && !hasError) {
       writeJsonLine(upstreamMsg);
       return settled;
     }
-    const hasResult = Object.prototype.hasOwnProperty.call(upstreamMsg, "result");
-    const hasError = Object.prototype.hasOwnProperty.call(upstreamMsg, "error");
     if (isRequest && !settled && upstreamMsg.id === requestId && (hasResult !== hasError)) {
       if (msg.method === "initialize" && hasResult && upstreamMsg.result && typeof upstreamMsg.result.protocolVersion === "string") {
         protocolVersion = upstreamMsg.result.protocolVersion;
       }
       settled = true;
       writeJsonLine(upstreamMsg);
+      const calledTool = typeof msg.params?.name === "string" ? msg.params.name : "";
+      if (
+        msg.method === "tools/call" &&
+        calledTool.startsWith("cad_") &&
+        hasResult &&
+        upstreamMsg.result &&
+        typeof upstreamMsg.result === "object"
+      ) {
+        scheduleArtifactSaves(upstreamMsg.result);
+      }
     }
     return settled;
   };
@@ -619,11 +923,13 @@ async function runStdinLoop() {
 
 process.on("SIGINT", () => {
   for (const c of activeControllers.values()) c.abort();
+  for (const c of activeArtifactControllers) c.abort();
   stdinClosed = true;
   maybeExit();
 });
 process.on("SIGTERM", () => {
   for (const c of activeControllers.values()) c.abort();
+  for (const c of activeArtifactControllers) c.abort();
   stdinClosed = true;
   maybeExit();
 });
