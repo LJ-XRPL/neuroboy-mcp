@@ -19,6 +19,7 @@
   <a href="https://neuroboy.ai/?utm_source=github"><img src="https://img.shields.io/badge/Try%20Live%20(Free%2C%20No%20Signup)-neuroboy.ai-f0b310?style=for-the-badge" alt="Try Live" /></a>
   <a href="https://neuroboy.ai/mcp-guide?utm_source=github"><img src="https://img.shields.io/badge/MCP%20Endpoint-Streamable%20HTTP-10b981?style=for-the-badge" alt="MCP" /></a>
   <a href="https://neuroboy.ai/benchmarks?utm_source=github"><img src="https://img.shields.io/badge/H100%20Benchmarks-Base%20vs%20v4-8b5cf6?style=for-the-badge" alt="Benchmarks" /></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-lj-xrpl-neuroboy-mcp-6a96b6ff"><img src="https://mcp-index.tensorblock.co/v1/servers/github-lj-xrpl-neuroboy-mcp-6a96b6ff/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 **NEUROBOY 9B** pairs a single Qwen3.5-9B core with **zero-install 3D CAD MCP tools** (`build123d` / `CadQuery` / `OpenSCAD` with 4-angle visual feedback & STEP/3MF export), **live edge-cached MCP data tools**, and **7 hot-swappable 29.6 MB specialist cartridges** (`5 ms` swap, **32K default context**) over **Streamable HTTP MCP**, **OpenAI `/v1`**, and **Anthropic `/v1/messages`**.
